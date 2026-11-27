@@ -74,9 +74,20 @@ export const signin = async (req, res, next) => {
 
     const { password: pass, ...rest } = validUser._doc;
 
+    const isProduction =
+      process.env.NODE_ENV === "production" ||
+      req.secure ||
+      req.headers["x-forwarded-proto"] === "https" ||
+      Boolean(process.env.FRONTEND_URL?.startsWith("https")) ||
+      Boolean(process.env.FRONT_END_URL?.startsWith("https"));
+
     res
       .status(200)
-      .cookie("access_token", token, { httpOnly: true })
+      .cookie("access_token", token, {
+        httpOnly: true,
+        sameSite: isProduction ? "none" : "lax",
+        secure: isProduction,
+      })
       .json(rest);
   } catch (error) {
     next(error);
@@ -140,8 +151,18 @@ export const uploadImage = async (req, res, next) => {
 
 export const signout = async (req, res, next) => {
   try {
+    const isProduction =
+      process.env.NODE_ENV === "production" ||
+      req.secure ||
+      req.headers["x-forwarded-proto"] === "https" ||
+      Boolean(process.env.FRONTEND_URL?.startsWith("https")) ||
+      Boolean(process.env.FRONT_END_URL?.startsWith("https"));
+
     res
-      .clearCookie("access_token")
+      .clearCookie("access_token", {
+        sameSite: isProduction ? "none" : "lax",
+        secure: isProduction,
+      })
       .status(200)
       .json("User has been loggedout successfully!")
   } catch (error) {

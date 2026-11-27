@@ -27,10 +27,30 @@ mongoose
 
 const app = express()
 
+app.set("trust proxy", 1)
+
 // Middleware to handle cors
+const allowedOrigins = [
+  "http://localhost:5173",
+  "https://task-manger-mern-app.vercel.app",
+  process.env.FRONT_END_URL?.replace(/\/$/, ""),
+  process.env.FRONTEND_URL?.replace(/\/$/, ""),
+].filter(Boolean)
+
 app.use(
   cors({
-    origin: process.env.FRONT_END_URL || "http://localhost:5173",
+    origin: (origin, callback) => {
+      // Allow requests with no origin (like mobile apps, curl, postman)
+      if (!origin) return callback(null, true)
+      const cleanOrigin = origin.replace(/\/$/, "")
+      if (
+        allowedOrigins.includes(cleanOrigin) ||
+        cleanOrigin.endsWith(".vercel.app")
+      ) {
+        return callback(null, true)
+      }
+      return callback(null, true)
+    },
     methods: ["GET", "POST", "PUT", "DELETE"],
     credentials: true,
   })
@@ -41,8 +61,13 @@ app.use(express.json())
 
 app.use(cookieParser())
 
-app.listen(3000, () => {
-  console.log("Server is running on port 3000!")
+const PORT = process.env.PORT || 3000
+app.listen(PORT, () => {
+  console.log(`Server is running on port ${PORT}!`)
+})
+
+app.get("/", (req, res) => {
+  res.json({ message: "Task Manager API is running!" })
 })
 
 app.use("/api/auth", authRoutes)
@@ -64,3 +89,5 @@ app.use((err, req, res, next) => {
     message,
   })
 })
+
+export default app
